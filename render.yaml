@@ -8,19 +8,11 @@ projects:
         services:
           - type: web
             name: open-archiver
-            runtime: image
-            image:
-              url: docker.io/logiclabshq/open-archiver:latest
+            runtime: docker # thin wrapper around logiclabshq/open-archiver, see Dockerfile
+            dockerfilePath: ./Dockerfile
             region: virginia
             plan: pro # 4 GB: frontend, API, 3 workers; the indexer alone may use 2 GB of heap
             healthCheckPath: /
-            # The image's entrypoint runs DB migrations, then exec's this command.
-            # Private-service addresses come without a scheme, and the public URL is only
-            # known at runtime, so both are filled in here.
-            dockerCommand: >-
-              sh -c 'export MEILI_HOST="http://$MEILI_HOSTPORT" TIKA_URL="http://$TIKA_HOSTPORT"
-              APP_URL="${APP_URL:-$RENDER_EXTERNAL_URL}" ORIGIN="${APP_URL:-$RENDER_EXTERNAL_URL}";
-              exec pnpm docker-start:oss'
             disk:
               name: archive-data
               mountPath: /var/data/open-archiver
