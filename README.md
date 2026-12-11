@@ -14,7 +14,7 @@ environment, all in the Virginia region:
 
 | Resource | Type | Plan | Notes |
 |---|---|---|---|
-| `open-archiver` | Web service (image) | Pro | Frontend, API and background workers; 50 GB disk at `/var/data/open-archiver` |
+| `open-archiver` | Web service (Docker) | Pro | Frontend, API and background workers; 50 GB disk at `/var/data/open-archiver` |
 | `open-archiver-search` | Private service (image) | Standard | Meilisearch v1.38; 10 GB disk at `/meili_data` |
 | `open-archiver-tika` | Private service (image) | Standard | Apache Tika 4.1, extracts text from attachments |
 | `open-archiver-db` | Postgres 17 | Basic 1 GB | Internal connections only |
@@ -22,10 +22,13 @@ environment, all in the Virginia region:
 | `open-archiver-app` | Environment group | | App settings, generated JWT secret and encryption key |
 | `open-archiver-search` | Environment group | | Generated Meilisearch master key, shared by the app and Meilisearch |
 
-The app runs the official `logiclabshq/open-archiver` image, which runs
-database migrations on each start. The services talk over Render's private
-network. The app reads its public URL from `RENDER_EXTERNAL_URL` when it
-starts, so you don't need to set `APP_URL` unless you add a custom domain.
+The app is built from a thin wrapper around the official
+`logiclabshq/open-archiver` image. `render-start.sh` turns Render's
+private-service addresses into the Meilisearch and Tika URLs, and sets
+`APP_URL` and `ORIGIN` from `RENDER_EXTERNAL_URL`, so you don't need to set
+them unless you add a custom domain. Then the upstream entrypoint runs
+database migrations and starts the app. The services talk over Render's
+private network.
 
 ## Deploy
 
@@ -67,6 +70,7 @@ credentials.
 - **One instance.** Services with a disk run as one instance and have a few
   seconds of downtime on each deploy.
 - **Large uploads.** `BODY_SIZE_LIMIT` is `5G`, for PST and mbox uploads.
-- **Image version.** The Blueprint uses the `latest` tag. To pin a version,
-  change the image URL to a tag from
+- **Image version.** The `Dockerfile` uses the `latest` tag, so each deploy
+  picks up the newest release. To pin a version, change the `FROM` line to a
+  tag from
   [Docker Hub](https://hub.docker.com/r/logiclabshq/open-archiver/tags).
